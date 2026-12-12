@@ -1,4 +1,4 @@
-# Psycopg 3 & FastAPI Cheat Sheet
+# Python Backend Development Guide
 
 ## 1. Connecting & Cursors
 # Get the connection
@@ -96,3 +96,43 @@ git push
 ### 4. Connecting Local to GitHub (Run once per project)
 git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPO_NAME.git
 git push -u origin main
+
+---
+
+## 7. AI Integration (Groq API)
+
+### Why Groq?
+Groq offers a free API tier that runs open-source models incredibly fast. It is compatible with the OpenAI Python library, so the code looks exactly like standard OpenAI code, but is completely free for development.
+
+### Setup
+1. Get a free API key from console.groq.com.
+2. Add it to `.env` as `GROQ_API_KEY=gsk_...`
+3. Install the library: `pip install openai`
+
+### The Code Pattern
+import os
+import openai
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# Point the OpenAI client to Groq's base URL
+client = openai.OpenAI(
+    base_url="https://api.groq.com/openai/v1",
+    api_key=os.getenv("GROQ_API_KEY")
+)
+
+# Generate a response
+response = client.chat.completions.create(
+    model="openai/gpt-oss-120b", # Current free model on Groq (as of late 2026)
+    messages=[
+        {"role": "system", "content": "You are a helpful assistant."},
+        {"role": "user", "content": "Summarize this text..."}
+    ]
+)
+
+summary = response.choices[0].message.content
+
+### Important Lessons Learned
+- **Model names change:** AI providers deprecate models frequently. If you get a `404 NotFoundError`, check the provider's documentation for the latest model name.
+- **Always load dotenv:** If you use `os.getenv()` in a file, you **must** import and call `load_dotenv()` at the top of that exact file. Python processes files individually.
