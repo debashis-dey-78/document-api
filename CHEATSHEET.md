@@ -1,47 +1,98 @@
 # Psycopg 3 & FastAPI Cheat Sheet
 
-## 1. Connecting
+## 1. Connecting & Cursors
+# Get the connection
 conn = get_db_connection()
 
-## 2. The Cursor
-cur = conn.cursor() # The cursor is the object that actually executes the SQL.
+# The cursor is the object that actually executes the SQL.
+cur = conn.cursor()
 
-## 3. Executing SQL
+## 2. Executing SQL
 # For simple SELECTs:
 cur.execute("SELECT id, title, content FROM documents;")
 rows = cur.fetchall() # Returns a list of tuples (e.g., [(1, "Fruit", "mango")])
 
 # For INSERTs/UPDATEs (NEVER use f-strings! Use %s):
-cur.execute("INSERT INTO documents (title) VALUES (%s) RETURNING id;", (title,))
+cur.execute(
+    "INSERT INTO documents (title) VALUES (%s) RETURNING id;", 
+    (title,)
+)
 new_id = cur.fetchone()[0] # Grabs the first column of the first row (the ID)
 
-## 4. Saving Data
+## 3. Saving Data & Cleanup
 conn.commit() # MUST be called after INSERT, UPDATE, or DELETE to save changes.
-
-## 5. Cleanup
 cur.close() # Always close the cursor
 conn.close() # Always close the connection
 
-## 6. Environment Management (The "Pro" Setup)
+---
+
+## 4. Environment Management (The "Pro" Setup)
 
 ### The Golden Rule of Python
 **NEVER** use `sudo apt install` for Python packages. It installs them globally on Linux, which will conflict with your project's `.venv`. Always use `pip` inside an activated venv.
 
 ### Rebuilding a Virtual Environment
-If you ever rename your project folder, or if your environment gets corrupted, rebuild it. It takes 3 seconds:
-```bash
+If you ever rename your project folder, or if your environment gets corrupted, rebuild it:
 deactivate
 rm -rf .venv
 python3 -m venv .venv
 source .venv/bin/activate
-pipreqs
-pip install -r requirements.txt
+
+### Managing Dependencies
+# Auto-generate requirements.txt based on imports
+pipreqs 
+
+# Or, freeze exact current package versions
 pip freeze > requirements.txt
 
+# Install all packages from requirements.txt
+pip install -r requirements.txt
 
-## 7. Running the FastAPI Server
+---
+
+## 5. Running the FastAPI Server
 
 ### Starting Uvicorn (with auto-reload)
 Run this from your project root folder (where `main.py` lives), inside your activated `.venv`:
-```bash
 python -m uvicorn main:app --reload
+
+*(Pro-tip: Using `python -m` forces Linux to use the Python inside your `.venv`, preventing path errors).*
+
+### Accessing the Swagger UI (Interactive Docs)
+Once the server is running, open your browser and go to:
+http://127.0.0.1:8000/docs
+
+### Stopping the Server
+Go to the terminal where Uvicorn is running and press: CTRL + C
+
+---
+
+## 6. Git and GitHub (Version Control)
+
+### The Golden Rule
+**NEVER** upload your `.env`, `.venv`, or `__pycache__` folders to GitHub. Ensure your `.gitignore` file is created and lists them before running `git add .`.
+
+### 1. First-Time Setup (Run once per computer)
+git config --global user.name "Your Name"
+git config --global user.email "your_email@example.com"
+
+### 2. Initialize a New Repository
+git init
+git branch -M main  # Renames the default 'master' branch to 'main'
+
+### 3. The Daily Workflow (Save and Upload)
+# 1. See what files have been changed
+git status
+
+# 2. Stage all changes (prepare them for the snapshot)
+git add .
+
+# 3. Save the snapshot with a descriptive message
+git commit -m "Describe what you changed here"
+
+# 4. Upload to GitHub
+git push
+
+### 4. Connecting Local to GitHub (Run once per project)
+git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPO_NAME.git
+git push -u origin main
