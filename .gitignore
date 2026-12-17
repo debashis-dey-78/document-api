@@ -1,14 +1,18 @@
-# Environments
+# Python
 .venv/
 env/
 ENV/
-
-# Secrets
-.env
-
-# Python cache
 __pycache__/
 *.py[cod]
 
-# VS Code settings
+# Node / React / Vite
+node_modules/
+dist/
+.vite/
+
+# Secrets (ignored at root, backend/, and frontend/)
+.env
+.env.local
+
+# Editor
 .vscode/
