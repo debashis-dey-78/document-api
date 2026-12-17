@@ -1,24 +1,10 @@
-from fastapi import FastAPI
-from pydantic import BaseModel
+from fastapi import FastAPI, HTTPException
 from database import get_db_connection
-import os
-import openai  # NEW: Import the OpenAI library
-from dotenv import load_dotenv
+from schemas import Document
+from ai_service import generate_summary
 
-
-# Load environment variables BEFORE using os.getenv
-load_dotenv() 
 app = FastAPI()
 
-# NEW: Configure the OpenAI client to point to Groq
-client = openai.OpenAI(
-    base_url="https://api.groq.com/openai/v1",
-    api_key=os.getenv("GROQ_API_KEY")
-)
-
-class Document(BaseModel):
-    title: str
-    content: str
 
 @app.get("/")
 def home():
@@ -34,6 +20,28 @@ def get_documents():
     cur.close()
     conn.close()
     return {"documents": rows}
+
+@app.get("/documents/{doc_id}")
+def get_document(doc_id: int):
+    conn = get_db_connection()
+    cur = conn.cursor()
+    cur.execute(
+        "SELECT id, title, content, summary FROM documents WHERE id = %s;",
+        (doc_id,)
+    )
+    row = cur.fetchone()
+    cur.close()
+    conn.close()
+
+    if row is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    return{
+        "id": row[0],
+        "title": row[1],
+        "content": row[2],
+        "summary": row[3],
+    }
 
 @app.post("/documents", status_code=201)
 def create_document(doc: Document):
@@ -83,39 +91,37 @@ def delete_document(doc_id: int):
 def summarize_document(doc_id: int):
     conn = get_db_connection()
     cur = conn.cursor()
-    
+
     # 1. Fetch the document from the database
     cur.execute("SELECT content FROM documents WHERE id = %s;", (doc_id,))
     row = cur.fetchone()
-    
+
     if row is None:
         cur.close()
         conn.close()
-        return {"error": "Document not found"}
-        
+        raise HTTPException(status_code=404, detail="Document not found")
+
     content = row[0]
-    
-    # 2. Send the content to Groq for summarization
-    # We use a free, fast model (openai/gpt-oss-120b)
-    response = client.chat.completions.create(
-        model="openai/gpt-oss-120b",
-        messages=[
-            {"role": "system", "content": "You are a helpful assistant. Summarize the following text in 2 sentences."},
-            {"role": "user", "content": content}
-        ]
-    )
-    
-    # 3. Extract the text response
-    summary_text = response.choices[0].message.content
-    
-    # 4. Save the summary back to the database
+
+    # 2. Send the content to Groq via ai_service (protected with try/except)
+    try:
+        summary_text = generate_summary(content)
+    except Exception as e:
+        cur.close()
+        conn.close()
+        raise HTTPException(
+            status_code=502,
+            detail=f"AI summarization failed: {str(e)}",
+        )
+
+    # 3. Save the summary back to the database
     cur.execute(
         "UPDATE documents SET summary = %s WHERE id = %s;",
-        (summary_text, doc_id)
+        (summary_text, doc_id),
     )
     conn.commit()
-    
+
     cur.close()
     conn.close()
-    
+
     return {"id": doc_id, "summary": summary_text}
