@@ -136,3 +136,46 @@ summary = response.choices[0].message.content
 ### Important Lessons Learned
 - **Model names change:** AI providers deprecate models frequently. If you get a `404 NotFoundError`, check the provider's documentation for the latest model name.
 - **Always load dotenv:** If you use `os.getenv()` in a file, you **must** import and call `load_dotenv()` at the top of that exact file. Python processes files individually.
+
+---
+
+## 8. Terminal, Git & Database Inspection Commands
+
+### Folder & File Inspection (Linux)
+# Print Working Directory (shows your exact current folder path)
+pwd
+
+# List all files with details, including hidden dotfiles (.env, .git, .venv)
+ls -la
+
+# Print the full contents of a file directly in the terminal
+cat main.py
+
+# Print a custom text label (useful as a divider when chaining commands)
+echo "=== CHECKING PYTHON ==="
+
+# Chain commands: '&&' runs the next command ONLY if the previous one succeeded
+pwd && ls -la
+
+### Checking Python & Environment Secrets Safely
+# Confirm which Python executable is active (should point inside .venv/bin/python)
+which python
+
+# Check the exact Python version running
+python --version
+
+# Inspect ONLY the variable names in .env (hides passwords & API keys)
+# -d= splits each line at '=', -f1 keeps only the 1st column (the key name)
+cut -d= -f1 .env
+
+### Compact Git Inspection
+# Short status view (blank output means your working tree is completely clean)
+git status -s
+
+# View the last 5 commits in compact one-line format (hash + message)
+git log --oneline -n 5
+
+### One-Line PostgreSQL Inspection (Without Entering Interactive Shell)
+# Run a single SQL/psql command with '-c' and immediately return to bash
+# '\d documents' shows table columns, data types, defaults, and primary key/indexes
+sudo -u postgres psql -d document_api_db -c "\d documents"

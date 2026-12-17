@@ -8,7 +8,6 @@ from dotenv import load_dotenv
 
 # Load environment variables BEFORE using os.getenv
 load_dotenv() 
-
 app = FastAPI()
 
 # NEW: Configure the OpenAI client to point to Groq
@@ -97,7 +96,7 @@ def summarize_document(doc_id: int):
     content = row[0]
     
     # 2. Send the content to Groq for summarization
-    # We use a free, fast model (llama-3.1-8b-instant)
+    # We use a free, fast model (openai/gpt-oss-120b)
     response = client.chat.completions.create(
         model="openai/gpt-oss-120b",
         messages=[
