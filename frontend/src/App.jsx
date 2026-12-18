@@ -1,29 +1,38 @@
-import { useEffect, useState } from "react";
-import { getDocuments } from "./api";
+import { useCallback, useEffect, useState } from "react";
+import { createDocument, getDocuments } from "./api";
+import DocumentForm from "./components/DocumentForm";
 
 function App() {
   const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    async function loadDocuments() {
-      try {
-        const data = await getDocuments();
-        setDocuments(data);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
+  const loadDocuments = useCallback(async () => {
+    try {
+      setError(null);
+      const data = await getDocuments();
+      setDocuments(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
     }
-
-    loadDocuments();
   }, []);
+
+  useEffect(() => {
+    loadDocuments();
+  }, [loadDocuments]);
+
+  async function handleCreate(title, content) {
+    await createDocument(title, content);
+    await loadDocuments();
+  }
 
   return (
     <main style={{ maxWidth: "800px", margin: "2rem auto", padding: "0 1rem" }}>
       <h1>Document Summarizer</h1>
+
+      <DocumentForm onCreate={handleCreate} />
 
       {loading && <p>Loading documents...</p>}
       {error && <p style={{ color: "crimson" }}>Error: {error}</p>}
@@ -47,7 +56,14 @@ function App() {
               <h2>{doc.title}</h2>
               <p>{doc.content}</p>
               {doc.summary && (
-                <div style={{ marginTop: "0.75rem", padding: "0.75rem", background: "#f5f5f5", borderRadius: "6px" }}>
+                <div
+                  style={{
+                    marginTop: "0.75rem",
+                    padding: "0.75rem",
+                    background: "#f5f5f5",
+                    borderRadius: "6px",
+                  }}
+                >
                   <strong>AI Summary:</strong>
                   <p style={{ margin: "0.25rem 0 0" }}>{doc.summary}</p>
                 </div>
