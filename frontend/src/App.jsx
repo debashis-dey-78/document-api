@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { createDocument, getDocuments, summarizeDocument } from "./api";
+import {
+  createDocument,
+  deleteDocument,
+  getDocuments,
+  summarizeDocument,
+  updateDocument,
+} from "./api";
 import DocumentCard from "./components/DocumentCard";
 import DocumentForm from "./components/DocumentForm";
 
@@ -34,17 +40,30 @@ function App() {
     await loadDocuments();
   }
 
+  async function handleUpdate(docId, title, content) {
+    await updateDocument(docId, title, content);
+    await loadDocuments();
+  }
+
+  async function handleDelete(docId) {
+    await deleteDocument(docId);
+    await loadDocuments();
+  }
+
   return (
-    <main style={{ maxWidth: "800px", margin: "2rem auto", padding: "0 1rem" }}>
-      <h1>Document Summarizer</h1>
+    <main className="container">
+      <header className="page-header">
+        <h1>Document Summarizer</h1>
+        <p>Save documents and generate quick AI summaries.</p>
+      </header>
 
       <DocumentForm onCreate={handleCreate} />
 
-      {loading && <p>Loading documents...</p>}
-      {error && <p style={{ color: "crimson" }}>Error: {error}</p>}
+      {loading && <p className="status-text">Loading documents...</p>}
+      {error && <p className="error-text">Error: {error}</p>}
 
       {!loading && !error && documents.length === 0 && (
-        <p>No documents yet. Create one to get started.</p>
+        <p className="status-text">No documents yet. Add one above to get started.</p>
       )}
 
       {!loading && !error && documents.length > 0 && (
@@ -54,6 +73,8 @@ function App() {
               key={doc.id}
               doc={doc}
               onSummarize={handleSummarize}
+              onUpdate={handleUpdate}
+              onDelete={handleDelete}
             />
           ))}
         </section>
