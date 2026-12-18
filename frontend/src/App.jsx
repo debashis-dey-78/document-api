@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { createDocument, getDocuments } from "./api";
+import { createDocument, getDocuments, summarizeDocument } from "./api";
+import DocumentCard from "./components/DocumentCard";
 import DocumentForm from "./components/DocumentForm";
 
 function App() {
@@ -28,6 +29,11 @@ function App() {
     await loadDocuments();
   }
 
+  async function handleSummarize(docId) {
+    await summarizeDocument(docId);
+    await loadDocuments();
+  }
+
   return (
     <main style={{ maxWidth: "800px", margin: "2rem auto", padding: "0 1rem" }}>
       <h1>Document Summarizer</h1>
@@ -44,31 +50,11 @@ function App() {
       {!loading && !error && documents.length > 0 && (
         <section>
           {documents.map((doc) => (
-            <article
+            <DocumentCard
               key={doc.id}
-              style={{
-                border: "1px solid #ccc",
-                borderRadius: "8px",
-                padding: "1rem",
-                marginBottom: "1rem",
-              }}
-            >
-              <h2>{doc.title}</h2>
-              <p>{doc.content}</p>
-              {doc.summary && (
-                <div
-                  style={{
-                    marginTop: "0.75rem",
-                    padding: "0.75rem",
-                    background: "#f5f5f5",
-                    borderRadius: "6px",
-                  }}
-                >
-                  <strong>AI Summary:</strong>
-                  <p style={{ margin: "0.25rem 0 0" }}>{doc.summary}</p>
-                </div>
-              )}
-            </article>
+              doc={doc}
+              onSummarize={handleSummarize}
+            />
           ))}
         </section>
       )}
